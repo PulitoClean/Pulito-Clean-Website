@@ -310,13 +310,12 @@
 <script src="https://assets.calendly.com/assets/external/widget.js" async></script>
 <script>
   /* =========================================================
-     WHERE FORM SUBMISSIONS GO
-     Paste a form endpoint here to collect leads, for example:
-       - Formspree:            https://formspree.io/f/xxxxxxx
-       - Google Apps Script:   https://script.google.com/macros/s/xxxx/exec
+     WHERE FORM SUBMISSIONS GO (Google Sheet)
+     Paste your Google Apps Script "Web app URL" between the quotes.
+     It looks like: https://script.google.com/macros/s/XXXXXXXX/exec
      If left blank, the form opens an email to you with the details.
      ========================================================= */
-  const FORM_ENDPOINT = "";
+  const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbx3YqDyVow9oPzmt64cXCUVrwzkM1wbqQBCKdIlSDc23xQ--fVOagbFk8oPY5tW73pfPg/exec";
   const FALLBACK_EMAIL = "pulitocleans@outlook.com";
 
   document.getElementById("year").textContent = new Date().getFullYear();
@@ -351,20 +350,26 @@
     const err = document.getElementById("formError");
     ok.style.display = err.style.display = "none";
 
-    if (!FORM_ENDPOINT) {
+    if (!FORM_ENDPOINT || !FORM_ENDPOINT.startsWith("https://")) {
       const body = [...data.entries()].map(([k, v]) => `${k}: ${v}`).join("\n");
       location.href = `mailto:${FALLBACK_EMAIL}?subject=${encodeURIComponent("New quote request")}&body=${encodeURIComponent(body)}`;
       ok.style.display = "block";
       return;
     }
 
+    const btn = form.querySelector(".form-submit");
+    btn.disabled = true;
     try {
-      const res = await fetch(FORM_ENDPOINT, { method: "POST", body: data, headers: { "Accept": "application/json" } });
-      if (!res.ok) throw new Error(res.status);
+      // Google Apps Script needs URL-encoded data; "no-cors" lets the browser send it
+      // to Google without a cross-site check (the response can't be read, so a sent
+      // request counts as success).
+      await fetch(FORM_ENDPOINT, { method: "POST", mode: "no-cors", body: new URLSearchParams(data) });
       form.reset();
       ok.style.display = "block";
     } catch (_) {
       err.style.display = "block";
+    } finally {
+      btn.disabled = false;
     }
   });
 
